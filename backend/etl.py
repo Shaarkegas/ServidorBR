@@ -1,4 +1,3 @@
-"""Importa CSVs oficiais de aposentados sem persistir CPF ou matrícula."""
 import argparse
 import codecs
 import csv
@@ -13,6 +12,35 @@ import psycopg
 DATABASE_URL = os.environ.get("DATABASE_URL", "postgresql://servidorbr:local-dev-only@localhost:5432/servidorbr")
 OFFICIAL_COLUMNS = 18
 MAX_CSV_FIELD_CHARS = 1_000_000
+
+NAME_HEADER_KEYS = {"NOME", "NOMEDOSERVIDOR", "SERVIDOR", "BENEFICIARIO", "APOSENTADO", "INSTITUIDOR"}
+CARGO_HEADER_KEYS = {
+    "CARGO",
+    "CARGOEMPREGO",
+    "CARGOOUEMPREGO",
+    "DESCRICAODOCARGO",
+    "DESCRICAOCARGO",
+    "FUNCAO",
+}
+ORGAO_HEADER_KEYS = {
+    "NOMEDOORGAO",
+    "NOMEORGAO",
+    "ORGAO",
+    "ORGAOSUPERIOR",
+    "NOMEDOORGAOSUPERIOR",
+    "ORGAOVINCULACAO",
+    "ORGAODEVINCULACAO",
+    "UNIDADE",
+    "UNIDADEORGANIZACIONAL",
+}
+OTHER_HEADER_KEYS = {
+    "CPF",
+    "MATRICULA",
+    "MATRICULADOSERVIDOR",
+    "SITUACAO",
+    "SITUACAOFUNCIONAL",
+    "TIPOAPOSENTADORIA",
+}
 
 
 def norm(value):
@@ -46,23 +74,25 @@ def iter_search_fields(source, dialect):
         raise SystemExit("CSV vazio.")
 
     columns = {key(name): index for index, name in enumerate(first)}
-    has_header = "NOME" in columns and (
-        len(first) < OFFICIAL_COLUMNS
-        or bool({"CARGO", "CARGOEMPREGO", "NOMEDOORGAO", "ORGAO", "CPF", "MATRICULA", "MATRICULADOSERVIDOR"} & columns.keys())
-    )
+    has_name_header = bool(NAME_HEADER_KEYS & columns.keys())
+    has_other_header = bool((CARGO_HEADER_KEYS | ORGAO_HEADER_KEYS | OTHER_HEADER_KEYS) & columns.keys())
+    has_header = has_name_header and (len(first) < OFFICIAL_COLUMNS or has_other_header)
+
     if has_header:
-        def value(row, *names):
-            for name in names:
-                index = columns.get(key(name))
+        def value(row, candidates):
+            for candidate in candidates:
+                index = columns.get(candidate)
                 if index is not None and index < len(row):
-                    return (row[index] or "").strip()
+                    val = (row[index] or "").strip()
+                    if val:
+                        return val
             return ""
 
         for row in reader:
             yield (
-                value(row, "Nome"),
-                value(row, "Cargo", "Cargo emprego"),
-                value(row, "Nome do órgão", "Nome do orgao", "Orgao"),
+                value(row, NAME_HEADER_KEYS),
+                value(row, CARGO_HEADER_KEYS),
+                value(row, ORGAO_HEADER_KEYS),
             )
         return
 
@@ -70,7 +100,7 @@ def iter_search_fields(source, dialect):
     # orders Nome at 0, Nome do órgão at 3, and Cargo at 6 in an 18-column row.
     if len(first) < OFFICIAL_COLUMNS:
         raise SystemExit(
-            f"CSV incompatível: esperado cabeçalho com Nome ou ao menos {OFFICIAL_COLUMNS} colunas oficiais."
+            f"CSV incompatível: esperado cabeçalho reconhecido ou ao menos {OFFICIAL_COLUMNS} colunas oficiais."
         )
     yield (first[0] or "").strip(), (first[6] or "").strip(), (first[3] or "").strip()
     for row in reader:
@@ -107,7 +137,7 @@ def detect_dialect(sample):
 def import_file(csv_path):
     started = time.perf_counter()
     encoding = detect_encoding(csv_path)
-    inserted = rejected = seen = 0
+    inserted = updated = rejected = seen = 0
     occurrences = {}
     with open(csv_path, encoding=encoding, newline="") as source:
         sample = source.read(8192)
@@ -129,8 +159,23 @@ def import_file(csv_path):
                     material = identity if occurrence == 1 else f"{identity}\x1fduplicate\x1f{occurrence}"
                     digest = hashlib.sha256(material.encode("utf-8")).hexdigest()
                     cur.execute(
-                        "INSERT INTO servidores (nome,nome_norm,cargo,cargo_norm,orgao,orgao_norm,source_hash,source_file) "
-                        "VALUES (%s,%s,%s,%s,%s,%s,%s,%s) ON CONFLICT (source_hash) DO NOTHING",
+                        """
+                        INSERT INTO servidores (nome, nome_norm, cargo, cargo_norm, orgao, orgao_norm, source_hash, source_file)
+                        VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+                        ON CONFLICT (source_hash) DO UPDATE SET
+                            cargo = COALESCE(servidores.cargo, EXCLUDED.cargo),
+                            cargo_norm = CASE
+                                WHEN servidores.cargo IS NULL AND EXCLUDED.cargo IS NOT NULL THEN EXCLUDED.cargo_norm
+                                ELSE servidores.cargo_norm
+                            END,
+                            orgao = COALESCE(servidores.orgao, EXCLUDED.orgao),
+                            orgao_norm = CASE
+                                WHEN servidores.orgao IS NULL AND EXCLUDED.orgao IS NOT NULL THEN EXCLUDED.orgao_norm
+                                ELSE servidores.orgao_norm
+                            END
+                        WHERE (servidores.cargo IS NULL AND EXCLUDED.cargo IS NOT NULL)
+                           OR (servidores.orgao IS NULL AND EXCLUDED.orgao IS NOT NULL)
+                        """,
                         (nome, norm(nome), cargo or None, norm(cargo), orgao or None, norm(orgao), digest, os.path.basename(csv_path)),
                     )
                     inserted += cur.rowcount
