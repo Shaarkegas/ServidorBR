@@ -47,7 +47,9 @@ def normalize(value):
 
 
 def db():
-    return psycopg.connect(DATABASE_URL, row_factory=dict_row, connect_timeout=3, options="-c statement_timeout=8000")
+    conn = psycopg.connect(DATABASE_URL, row_factory=dict_row, connect_timeout=3)
+    conn.execute("SET statement_timeout = 8000")
+    return conn
 
 
 @app.get("/api/health")
