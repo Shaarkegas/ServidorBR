@@ -6,4 +6,4 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY *.py .
 USER 10001:10001
 EXPOSE 8000
-CMD ["gunicorn", "--bind=0.0.0.0:8000", "--workers=2", "--threads=4", "--timeout=15", "--access-logfile=-", "--error-logfile=-", "app:app"]
+CMD ["sh", "-c", "gunicorn --bind=0.0.0.0:${PORT:-8000} --workers=2 --threads=4 --timeout=15 --access-logfile=- --error-logfile=- app:app"]

@@ -9,7 +9,12 @@ import unicodedata
 
 import psycopg
 
-DATABASE_URL = os.environ.get("DATABASE_URL", "postgresql://servidorbr:local-dev-only@localhost:5432/servidorbr")
+def get_database_url():
+    url = os.environ.get("DATABASE_URL", "").strip()
+    if not url:
+        raise SystemExit("Defina a variável de ambiente DATABASE_URL antes de rodar o etl.py.")
+    return url
+
 OFFICIAL_COLUMNS = 18
 MAX_CSV_FIELD_CHARS = 1_000_000
 
@@ -144,7 +149,8 @@ def import_file(csv_path):
         source.seek(0)
         dialect = detect_dialect(sample)
 
-        with psycopg.connect(DATABASE_URL) as conn:
+        db_url = get_database_url()
+        with psycopg.connect(db_url) as conn:
             with conn.cursor() as cur:
                 for nome, cargo, orgao in iter_search_fields(source, dialect):
                     seen += 1

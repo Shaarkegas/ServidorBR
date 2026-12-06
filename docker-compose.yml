@@ -13,24 +13,23 @@ services:
       interval: 5s
       timeout: 3s
       retries: 20
-    networks: [app]
+    networks:
+      app: {}
 
   backend:
     build: ./backend
     ports:
       - "127.0.0.1:${API_PORT:-8000}:8000"
     environment:
-      DATABASE_URL: postgresql://${POSTGRES_USER:-servidorbr}:${POSTGRES_PASSWORD:-local-dev-only}@db:5432/${POSTGRES_DB:-servidorbr}
+      DATABASE_URL: ${DATABASE_URL:-postgresql://${POSTGRES_USER:-servidorbr}:${POSTGRES_PASSWORD:-local-dev-only}@db:5432/${POSTGRES_DB:-servidorbr}}
       RATE_LIMIT: ${RATE_LIMIT:-120 per minute}
-    depends_on:
-      db:
-        condition: service_healthy
     healthcheck:
       test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/api/health', timeout=2)"]
       interval: 10s
       timeout: 3s
       retries: 5
-    networks: [app]
+    networks:
+      app: {}
 
   frontend:
     build: ./frontend
@@ -39,7 +38,8 @@ services:
     depends_on:
       backend:
         condition: service_healthy
-    networks: [app]
+    networks:
+      app: {}
 
 volumes:
   postgres_data:
