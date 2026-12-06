@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 
+const API_BASE = (import.meta.env.VITE_API_URL || '').trim().replace(/\/+$/, '');
+
 const SOURCE_URL = 'https://dados.gov.br/dados/conjuntos-dados/gestao-de-pessoas-executivo-federal--aposentados';
 
 function Icon({ name, className = 'size-5' }) {
@@ -171,7 +173,7 @@ export default function App() {
 
   useEffect(() => {
     const controller = new AbortController();
-    fetch('/api/opcoes', { signal: controller.signal })
+    fetch(`${API_BASE}/api/opcoes`, { signal: controller.signal })
       .then(async (response) => {
         const body = await response.json();
         if (!response.ok) throw new Error(body.error?.message || 'Falha ao carregar opções.');
@@ -218,7 +220,7 @@ export default function App() {
     setLoading(true);
     setError('');
     try {
-      const response = await fetch(`/api/servidores?${params.toString()}`, { signal: controller.signal });
+      const response = await fetch(`${API_BASE}/api/servidores?${params.toString()}`, { signal: controller.signal });
       const body = await response.json();
       if (!response.ok) throw new Error(body.error?.message || 'Não foi possível concluir a busca.');
       setResult(body);
