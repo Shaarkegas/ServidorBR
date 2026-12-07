@@ -1,4 +1,6 @@
 import unittest
+import tempfile
+from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 from app import app, normalize, source_details
@@ -8,6 +10,19 @@ class ApiTest(unittest.TestCase):
     def setUp(self):
         app.config["TESTING"] = True
         self.client = app.test_client()
+
+    def test_frontend_is_served_when_configured(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "index.html").write_text("ServidorBR", encoding="utf-8")
+            (root / "assets").mkdir()
+            (root / "assets" / "app.js").write_text("ok", encoding="utf-8")
+            with patch.dict("os.environ", {"FRONTEND_DIR": directory}):
+                with self.client.get("/") as response:
+                    self.assertEqual(response.data, b"ServidorBR")
+                with self.client.get("/assets/app.js") as response:
+                    self.assertEqual(response.data, b"ok")
+                self.assertEqual(self.client.get("/assets/missing.js").status_code, 404)
 
     def test_normalize_removes_accents_and_compacts_spaces(self):
         self.assertEqual(normalize("  João   da Silva "), "JOAO DA SILVA")
