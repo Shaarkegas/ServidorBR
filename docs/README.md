@@ -4,6 +4,7 @@ Documentação operacional atualizada para as bases de ativos e aposentados. Rel
 
 | Arquivo | Conteúdo/estado |
 |---|---|
+| [Deploy Render e Neon](deploy-render-neon.md) | Reprodução e validação da publicação |
 | [`arquitetura.md`](arquitetura.md) | Serviços Docker, portas, rede e limites |
 | [`dados-e-etl.md`](dados-e-etl.md) | Dicionário, mapeamento, importação e semântica da UF |
 | [`reparo-campos-full-202508.md`](reparo-campos-full-202508.md) | Backfill FULL 08/2025, verificações, backup e reversão |

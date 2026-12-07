@@ -98,6 +98,10 @@ servidorbr/
 └── README.md
 ```
 
+## Publicação no Render e Neon
+
+A aplicação está disponível em [servidorbr-t77y.onrender.com](https://servidorbr-t77y.onrender.com). Para reproduzir a criação do banco e do serviço, consulte o [guia de deploy Render e Neon](docs/deploy-render-neon.md).
+
 ## Como executar
 
 ### Passo a passo para avaliação no Linux
