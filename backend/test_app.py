@@ -17,10 +17,15 @@ class ApiTest(unittest.TestCase):
         self.assertEqual(response.status_code, 400)
         self.assertEqual(response.json["error"]["code"], "UNKNOWN_PARAMETER")
 
-    def test_valid_uf_exposes_source_limitation(self):
-        response = self.client.get("/api/servidores?uf=SP")
-        self.assertEqual(response.status_code, 422)
-        self.assertEqual(response.json["error"]["code"], "UF_UNAVAILABLE")
+    @patch("app.db")
+    def test_valid_uf_is_used_as_a_bound_filter(self, connect):
+        conn = connect.return_value.__enter__.return_value
+        conn.execute.side_effect = [MagicMock(fetchone=MagicMock(return_value={"n": 0})), MagicMock(fetchall=MagicMock(return_value=[]))]
+        response = self.client.get("/api/servidores?uf=rs")
+        self.assertEqual(response.status_code, 200)
+        query, params = conn.execute.call_args_list[0].args
+        self.assertIn("uf = %(uf)s", query)
+        self.assertEqual(params["uf"], "RS")
 
     def test_invalid_uf_is_rejected(self):
         response = self.client.get("/api/servidores?uf=XX")
@@ -64,7 +69,7 @@ class ApiTest(unittest.TestCase):
 
         self.assertEqual(response.status_code, 200)
         query, params = conn.execute.call_args_list[0].args
-        self.assertIn("nome_norm %% %(similar)s", query)
+        self.assertIn("(nome_norm %% %(similar)s OR nome_norm LIKE %(pattern)s)", query)
         self.assertEqual(params["similar"], "MARIA")
 
     @patch("app.db")

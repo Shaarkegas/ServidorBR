@@ -2,7 +2,7 @@
 
 Aplicação full stack para consulta de dados públicos de servidores aposentados do Poder Executivo Federal, com PostgreSQL, API Flask/Gunicorn e interface React com Vite e Tailwind CSS 4, servida por Nginx.
 
-MVP integrado à `main` em 20/10/2026. Uma instalação nova começa vazia e precisa importar o CSV oficial incluído em partes no repositório; o volume local de desenvolvimento contém 414.801 registros de aposentados da competência 08/2025. A fonte de aposentados não informa UF; o filtro retorna `422 UF_UNAVAILABLE`. O enunciado requer três ou quatro integrantes reais e entrega até 13/10/2026; esse desenvolvimento solo e posterior ao prazo não atende esses critérios acadêmicos.
+MVP integrado à `main` em 20/10/2026. Uma instalação nova começa vazia e precisa importar o CSV oficial incluído em partes no repositório; o volume local de desenvolvimento contém 414.801 registros de aposentados da competência 08/2025. A fonte de aposentados não informa UF; nos ativos, a UF se refere à unidade pagadora. O enunciado requer três ou quatro integrantes reais e entrega até 13/10/2026; esse desenvolvimento solo e posterior ao prazo não atende esses critérios acadêmicos.
 
 
 ## Objetivos
@@ -40,7 +40,7 @@ Frontend (React + Vite + Tailwind CSS 4, build Node + Nginx) --- /api ---> Backe
 - Busca exata por nome;
 - busca parcial e por similaridade, limitada a 100 registros;
 - busca por cargo/profissão e órgão/instituição;
-- UF validada, mas indisponível na fonte atual (HTTP 422);
+- filtro por UF da unidade pagadora para registros de ativos; aposentados sem UF não aparecem em buscas por UF;
 - combinação de filtros;
 - paginação de resultados;
 - cartões responsivos para resultados e paginação;
@@ -158,7 +158,23 @@ Execute os comandos abaixo no **PowerShell**, na ordem indicada. A primeira inst
    docker compose ps
    ```
 
-   Acesse [http://localhost:3000](http://localhost:3000), pesquise por um nome, cargo ou órgão e confira os resultados. A interface também encaminha a API em [http://localhost:3000/api/health](http://localhost:3000/api/health). O filtro de UF está indisponível para essa fonte e retorna `422 UF_UNAVAILABLE`.
+   Para importar também os ativos, obtenha o arquivo oficial `CARREIRA_082025.txt` e coloque-o em `db/data`. Em um banco novo, execute:
+
+   ```powershell
+   docker compose cp db/data/CARREIRA_082025.txt backend:/tmp/CARREIRA_082025.txt
+   docker compose exec backend python import_ativos.py /tmp/CARREIRA_082025.txt
+   ```
+
+   O arquivo de ativos não acompanha o repositório. Ele contém campos pessoais que o importador não grava; mantenha-o fora do Git. Para volumes já existentes que contenham apenas aposentados, confira a origem dos registros e aplique a migração antes da importação:
+
+   ```powershell
+   docker compose cp db/migrate_ativos.sql db:/tmp/migrate_ativos.sql
+   docker compose exec db sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -f /tmp/migrate_ativos.sql'
+   ```
+
+   A migração classifica os registros existentes como aposentados; use-a somente se essa classificação estiver correta. A UF é da unidade pagadora, não de residência. O comando `docker compose up --build` inicia os serviços, mas não faz a carga automaticamente.
+
+   Acesse [http://localhost:3000](http://localhost:3000), pesquise por um nome, cargo ou órgão e confira os resultados. A interface também encaminha a API em [http://localhost:3000/api/health](http://localhost:3000/api/health). O filtro de UF abrange somente registros com essa informação; a fonte de aposentados não a fornece.
 
 7. **Para encerrar e voltar depois:**
 
@@ -203,7 +219,7 @@ GET /api/servidores?cargo=PROFESSOR&orgao=UNIVERSIDADE&page=1&per_page=25
 GET /api/servidores?similar=JOAO%25SILVA&limit=100
 ```
 
-Nome é exato após normalização; cargo e órgão aceitam trecho. O filtro `uf` retorna `422 UF_UNAVAILABLE`, pois não está disponível na fonte escolhida. Veja o contrato completo em [docs/api.md](docs/api.md).
+Nome é exato após normalização; cargo e órgão aceitam trecho. O filtro `uf` retorna registros cuja UF da unidade pagadora corresponde ao valor informado. Veja o contrato completo em [docs/api.md](docs/api.md).
 
 ## Fontes de dados
 

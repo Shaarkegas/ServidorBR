@@ -89,6 +89,14 @@ class EtlTest(unittest.TestCase):
                 self.assertEqual((stats["seen"], stats["inserted"], stats["rejected"]), (1, 1, 0))
                 self.assertEqual(self.database.statements[0][1][0], "Ana")
 
+    def test_official_full_prefers_orgao_name_to_vinculacao_code(self):
+        with self.path.open("w", encoding="utf-8", newline="") as output:
+            writer = csv.writer(output, delimiter=";")
+            writer.writerow(["Nome", "Orgao", "Orgao vinculacao", "Cargo emprego"])
+            writer.writerow(["Ana", "Ministério da Pesca", "00000", "Analista"])
+        etl.import_file(self.path)
+        self.assertEqual(self.database.statements[0][1][4], "Ministério da Pesca")
+
     def test_blank_names_are_rejected_without_database_write(self):
         self.write_headered(",", [["", "***000000**", "123", "Órgão", "Analista"]])
 

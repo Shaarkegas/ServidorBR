@@ -35,6 +35,27 @@ def health():
         return jsonify(error={"code": "DATABASE_UNAVAILABLE", "message": "Banco de dados indisponível."}), 503
 
 
+def source_details(filename, situacao):
+    match = re.fullmatch(r"(?:CARREIRA_(\d{2})(\d{4})\.txt|APOSENTADOS_(\d{2})(\d{4})_FULL\.csv)", filename or "", re.IGNORECASE)
+    month, year = (match.group(1) or match.group(3), match.group(2) or match.group(4)) if match else (None, None)
+    return {
+        "arquivo": filename,
+        "conjunto": "Carreiras/Cargos" if situacao == "ativo" else "Aposentados",
+        "competencia": f"{month}/{year}" if month and 1 <= int(month) <= 12 else None,
+    }
+
+
+@app.get("/api/fontes")
+def sources():
+    try:
+        with db() as conn:
+            rows = conn.execute("SELECT DISTINCT source_file, situacao FROM servidores ORDER BY situacao, source_file").fetchall()
+        return jsonify(fontes=[source_details(row["source_file"], row["situacao"]) for row in rows])
+    except psycopg.Error:
+        app.logger.exception("Falha ao consultar fontes")
+        return error("DATABASE_UNAVAILABLE", "Não foi possível consultar as fontes.", 503)
+
+
 @app.get("/api/opcoes")
 def search_options():
     """Return only real, non-empty cargo and agency values present in the database."""
@@ -65,7 +86,6 @@ def search():
         uf = request.args["uf"].strip().upper()
         if uf not in VALID_UF:
             return error("INVALID_UF", "UF inválida.", 400)
-        return error("UF_UNAVAILABLE", "A fonte de aposentados utilizada não fornece UF.", 422)
     if "limit" in request.args and "similar" not in request.args:
         return error("INVALID_QUERY", "limit só pode ser usado com similar.", 400)
 
@@ -86,6 +106,9 @@ def search():
         return error("INVALID_PAGINATION", f"Parâmetro inválido: {exc.args[0]}.", 400)
 
     filters, params = [], {}
+    if "uf" in request.args:
+        filters.append("uf = %(uf)s")
+        params["uf"] = uf
     for key, column in (("nome", "nome_norm"), ("cargo", "cargo_norm"), ("orgao", "orgao_norm")):
         value = request.args.get(key)
         if value is not None:
@@ -106,7 +129,7 @@ def search():
             return error("INVALID_QUERY", "similar deve ter entre 2 e 120 caracteres.", 400)
         params["similar"] = similar.replace("%", "")
         params["pattern"] = f"%{similar}%"
-        filters.extend(["nome_norm %% %(similar)s", "nome_norm LIKE %(pattern)s"])
+        filters.append("(nome_norm %% %(similar)s OR nome_norm LIKE %(pattern)s)")
     where = " WHERE " + " AND ".join(filters) if filters else ""
     page_size = min(per_page, limit) if similar is not None else per_page
     offset = (page - 1) * page_size
@@ -133,13 +156,15 @@ def search():
                 return error("INVALID_PAGE", "Página inexistente.", 400)
             order = "similarity(nome_norm, %(similar)s) DESC, nome_norm" if similar is not None else "nome_norm"
             rows = conn.execute(
-                f"SELECT id,nome,cargo,orgao,uf FROM servidores{where} ORDER BY {order} LIMIT %(limit)s OFFSET %(offset)s", params
+                f"SELECT id,nome,cargo,orgao,uf,situacao,source_file FROM servidores{where} ORDER BY {order} LIMIT %(limit)s OFFSET %(offset)s", params
             ).fetchall()
     except psycopg.errors.QueryCanceled:
         return error("QUERY_TIMEOUT", "A consulta excedeu o tempo limite.", 503)
     except psycopg.Error:
         app.logger.exception("Falha na consulta de servidores")
         return error("DATABASE_UNAVAILABLE", "Não foi possível consultar o banco de dados.", 503)
+    for row in rows:
+        row["fonte"] = source_details(row.pop("source_file", None), row.get("situacao"))
     return jsonify(data=rows, pagination={"page": page, "per_page": page_size, "total": total, "pages": pages}, query_time_ms=round((time.perf_counter() - started) * 1000, 2))
 
 
