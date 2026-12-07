@@ -2,7 +2,7 @@
 
 Aplicação full stack para consulta de dados públicos de servidores aposentados do Poder Executivo Federal, com PostgreSQL, API Flask/Gunicorn e interface React com Vite e Tailwind CSS 4, servida por Nginx.
 
-MVP integrado à `main` em 20/10/2026. Uma instalação nova começa vazia e precisa importar um CSV oficial; o volume local de desenvolvimento contém 414.801 registros de aposentados da competência 08/2025. A fonte de aposentados não informa UF; o filtro retorna `422 UF_UNAVAILABLE`. O enunciado requer três ou quatro integrantes reais e entrega até 13/10/2026; esse desenvolvimento solo e posterior ao prazo não atende esses critérios acadêmicos.
+MVP integrado à `main` em 20/10/2026. Uma instalação nova começa vazia e precisa importar o CSV oficial incluído em partes no repositório; o volume local de desenvolvimento contém 414.801 registros de aposentados da competência 08/2025. A fonte de aposentados não informa UF; o filtro retorna `422 UF_UNAVAILABLE`. O enunciado requer três ou quatro integrantes reais e entrega até 13/10/2026; esse desenvolvimento solo e posterior ao prazo não atende esses critérios acadêmicos.
 
 
 ## Objetivos
@@ -56,7 +56,6 @@ O plano prevê duas sprints de 15 dias. As tarefas devem ser executadas e regist
 - [Tasks](TASK.md): divisão rotativa para três desenvolvedores, tasks `SB-01` a `SB-21`, branches e revisão obrigatória.
 - [Guia de contribuição](CONTRIBUTING.md): fluxo de Issues, branches, Pull Requests e revisão.
 - [Documentação](docs/README.md): índice dos documentos técnicos e evidências do projeto.
-- [Requisitos completos](REQUERIMENTS.md): requisitos funcionais e não funcionais da disciplina.
 
 ## Fluxo de desenvolvimento
 
@@ -95,36 +94,89 @@ servidorbr/
 ├── docs/                 # arquitetura, API, ETL, segurança e relatório
 ├── ROADMAP.md            # planejamento das sprints
 ├── TASK.md               # tarefas e responsáveis
-├── REQUERIMENTS.md       # requisitos do trabalho
 ├── docker-compose.yml    # criado na Sprint 1
 └── README.md
 ```
 
 ## Como executar
 
-### Pré-requisitos
+### Passo a passo para avaliação no Windows
 
-- Docker Desktop com Docker Compose;
-- Git;
-- acesso aos CSVs públicos usados pelo ETL, quando necessário.
+Execute os comandos abaixo no **PowerShell**, na ordem indicada. A primeira instalação baixa imagens e dependências e pode demorar. É necessário acesso à internet e espaço para as imagens, o banco e o CSV descompactado (aproximadamente 171 MB, além dos dados importados).
 
-### Inicialização
+1. **Instale os pré-requisitos:** Git, Docker Desktop com suporte a Linux containers e Python 3.11 ou superior. Abra o Docker Desktop e aguarde o mecanismo ficar ativo. Confira no PowerShell:
 
-```bash
-git clone <URL_DO_REPOSITORIO>
-cd servidorbr
-cp .env.example .env
-docker compose up --build
-```
+   ```powershell
+   git --version
+   docker compose version
+   docker info
+   python --version
+   ```
 
-URLs previstas:
+   Se `python` não funcionar no Windows, experimente `py -3.11` nos comandos que usam Python.
 
-| Serviço | Endereço |
-| --- | --- |
-| Frontend e proxy da API | `http://localhost:3000` |
-| Saúde da API | `http://localhost:3000/api/health` |
+2. **Baixe o projeto e entre na pasta:**
 
-As credenciais de `.env.example` são apenas para desenvolvimento local. Troque-as antes de qualquer ambiente compartilhado. Não versione `.env` nem arquivos CSV.
+   ```powershell
+   git clone https://github.com/dreyvinixz/servidorbr.git
+   cd servidorbr
+   ```
+
+   Se já baixou o projeto, abra o PowerShell na pasta que contém `docker-compose.yml`.
+
+3. **Crie a configuração local:**
+
+   ```powershell
+   Copy-Item .env.example .env
+   ```
+
+   As credenciais são para uso local. Se o arquivo `.env` já existir, preserve-o e confira seus valores antes de continuar. As portas padrão são 3000 para a interface e 8000 para a API.
+
+4. **Inicie o banco e o backend:**
+
+   ```powershell
+   docker compose up -d --build db backend
+   docker compose ps
+   ```
+
+   Aguarde os dois serviços ficarem `healthy`. Confira a API no navegador em [http://localhost:8000/api/health](http://localhost:8000/api/health). Se ainda estiver iniciando, aguarde e execute `docker compose ps` novamente.
+
+5. **Extraia e importe os dados:**
+
+   ```powershell
+   python db/data/extract_csv.py
+   docker compose cp db/data/APOSENTADOS_082025_FULL.csv backend:/tmp/APOSENTADOS_082025_FULL.csv
+   docker compose exec backend python etl.py /tmp/APOSENTADOS_082025_FULL.csv
+   ```
+
+   O script reúne as duas partes incluídas no repositório e verifica o SHA-256. Aguarde o ETL mostrar os totais de linhas lidas e inseridas. Em um banco novo, a fonte FULL contém 413.990 registros; uma nova importação do mesmo arquivo reconhece duplicatas. Não importe também o arquivo mensal da mesma competência. O CSV descompactado é ignorado pelo Git e contém dados originais sensíveis; o ETL armazena apenas os campos usados na consulta. Detalhes em [dados e ETL](docs/dados-e-etl.md).
+
+6. **Inicie o frontend e abra a aplicação:**
+
+   ```powershell
+   docker compose up -d --build frontend
+   docker compose ps
+   ```
+
+   Acesse [http://localhost:3000](http://localhost:3000), pesquise por um nome, cargo ou órgão e confira os resultados. A interface também encaminha a API em [http://localhost:3000/api/health](http://localhost:3000/api/health). O filtro de UF está indisponível para essa fonte e retorna `422 UF_UNAVAILABLE`.
+
+7. **Para encerrar e voltar depois:**
+
+   ```powershell
+   docker compose down
+   # Para iniciar novamente, na pasta do projeto:
+   docker compose up -d
+   ```
+
+   Os dados permanecem no volume do PostgreSQL. Não use `docker compose down -v` se quiser mantê-los.
+
+### Solução de problemas
+
+- **Docker não conecta:** abra o Docker Desktop, aguarde a inicialização e tente `docker info` novamente.
+- **Porta ocupada:** altere `WEB_PORT` ou adicione `API_PORT` no `.env`, reinicie os serviços com `docker compose up -d`, e use a porta escolhida no navegador.
+- **Serviço não fica saudável ou a página não abre:** examine `docker compose ps` e `docker compose logs db backend frontend`.
+- **Busca sem resultados:** confirme que o ETL terminou sem erro; uma instalação nova começa com o banco vazio. Tente uma parte de cargo ou órgão presente na base.
+- **Arquivo CSV existente com conteúdo diferente:** o extrator não o substitui; mova esse arquivo para outro local e execute a extração novamente.
 
 ### Desenvolvimento do frontend
 
@@ -142,17 +194,6 @@ O Compose publica a API apenas em `127.0.0.1:8000`; o proxy do Vite encaminha `/
 ### Aplicativo desktop para Windows
 
 O desktop abre a mesma interface em uma janela Electron e usa a API local. Primeiro inicie o banco e backend com `docker compose up -d db backend`. Depois, em `desktop`, execute `npm ci` e `npm start`. Para gerar a pasta portátil com `ServidorBR.exe`, use `npm run package:win`; os detalhes estão em [`desktop/README.md`](desktop/README.md) e [`docs/aplicativo-desktop.md`](docs/aplicativo-desktop.md). O pacote não inclui PostgreSQL nem dados; o backend precisa estar ativo.
-
-### Importar uma base oficial
-
-Coloque o CSV obtido de fonte oficial fora do Git e execute após iniciar os containers:
-
-```bash
-docker compose cp caminho/aposentados.csv backend:/tmp/aposentados.csv
-docker compose exec backend python etl.py /tmp/aposentados.csv
-```
-
-O ETL lê CSVs com cabeçalho e o formato oficial de aposentados sem cabeçalho (18 colunas, CP1252), mapeando nome, cargo e órgão. Ignora registros sem nome, não persiste CPF ou matrícula, preserva linhas legítimas repetidas e mantém reimportações idempotentes. Consulte [dados e ETL](docs/dados-e-etl.md).
 
 ### API
 
