@@ -1,17 +1,22 @@
 import os
 import re
-import unicodedata
 import time
+import unicodedata
 
 import psycopg
-from flask import Flask, jsonify, request, send_from_directory
+from flask import Flask, jsonify, request
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
 from psycopg.rows import dict_row
 
 DATABASE_URL = os.environ.get("DATABASE_URL", "postgresql://servidorbr:local-dev-only@localhost:5432/servidorbr")
 app = Flask(__name__)
-limiter = Limiter(get_remote_address, app=app, default_limits=[os.environ.get("RATE_LIMIT", "120 per minute")], storage_uri="memory://")
+limiter = Limiter(
+    get_remote_address,
+    app=app,
+    default_limits=[os.environ.get("RATE_LIMIT", "120 per minute")],
+    storage_uri="memory://",
+)
 
 ALLOWED_ORIGINS = {
     origin.strip()
@@ -21,6 +26,10 @@ ALLOWED_ORIGINS = {
 
 ALLOWED = {"nome", "cargo", "orgao", "uf", "similar", "page", "per_page", "limit"}
 VALID_UF = set("AC AL AP AM BA CE DF GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO ES".split())
+
+OPCOES_CACHE = {"data": None, "expires_at": 0.0}
+OPCOES_TTL_SECONDS = 3600
+
 
 @app.before_request
 def handle_preflight():
@@ -47,9 +56,34 @@ def normalize(value):
 
 
 def db():
-    conn = psycopg.connect(DATABASE_URL, row_factory=dict_row, connect_timeout=3)
-    conn.execute("SET statement_timeout = 8000")
+    conn = psycopg.connect(DATABASE_URL, row_factory=dict_row, connect_timeout=10)
+    conn.execute("SET LOCAL statement_timeout = '8s'")
     return conn
+
+
+def infer_situacao(uf, source_file):
+    if uf or (source_file and "CARREIRA" in source_file.upper()):
+        return "ativo"
+    return "aposentado"
+
+
+def source_details(filename, situacao=None, uf=None):
+    situacao = situacao or infer_situacao(uf, filename)
+    match = re.fullmatch(
+        r"(?:CARREIRA_(\d{2})(\d{4})(?:\.txt|_reduzido\.csv)|APOSENTADOS_(\d{2})(\d{4})_FULL\.csv)",
+        filename or "",
+        re.IGNORECASE,
+    )
+    month, year = (match.group(1) or match.group(3), match.group(2) or match.group(4)) if match else (None, None)
+    return {
+        "arquivo": filename,
+        "conjunto": "Carreiras/Cargos" if situacao == "ativo" else "Aposentados",
+        "competencia": f"{month}/{year}" if month and 1 <= int(month) <= 12 else None,
+    }
+
+
+def error(code, message, status):
+    return jsonify(error={"code": code, "message": message}), status
 
 
 @app.get("/api/health")
@@ -62,29 +96,21 @@ def health():
         return jsonify(error={"code": "DATABASE_UNAVAILABLE", "message": "Banco de dados indisponível."}), 503
 
 
-def source_details(filename, situacao):
-    match = re.fullmatch(r"(?:CARREIRA_(\d{2})(\d{4})(?:\.txt|_reduzido\.csv)|APOSENTADOS_(\d{2})(\d{4})_FULL\.csv)", filename or "", re.IGNORECASE)
-    month, year = (match.group(1) or match.group(3), match.group(2) or match.group(4)) if match else (None, None)
-    return {
-        "arquivo": filename,
-        "conjunto": "Carreiras/Cargos" if situacao == "ativo" else "Aposentados",
-        "competencia": f"{month}/{year}" if month and 1 <= int(month) <= 12 else None,
-    }
-
-
 @app.get("/api/fontes")
 def sources():
     try:
         with db() as conn:
-            rows = conn.execute("SELECT DISTINCT source_file, situacao FROM servidores ORDER BY situacao, source_file").fetchall()
-        return jsonify(fontes=[source_details(row["source_file"], row["situacao"]) for row in rows])
+            rows = conn.execute(
+                "SELECT DISTINCT source_file, (uf IS NOT NULL) AS has_uf FROM servidores ORDER BY source_file"
+            ).fetchall()
+        fontes = []
+        for row in rows:
+            situacao = "ativo" if row["has_uf"] else infer_situacao(None, row["source_file"])
+            fontes.append(source_details(row["source_file"], situacao))
+        return jsonify(fontes=fontes)
     except psycopg.Error:
         app.logger.exception("Falha ao consultar fontes")
         return error("DATABASE_UNAVAILABLE", "Não foi possível consultar as fontes.", 503)
-
-
-OPCOES_CACHE = {"data": None, "expires_at": 0.0}
-OPCOES_TTL_SECONDS = 600
 
 
 @app.get("/api/opcoes")
@@ -105,7 +131,11 @@ def search_options():
             ).fetchall()
     except psycopg.Error:
         app.logger.exception("Falha ao carregar opções de busca")
-        return error("DATABASE_UNAVAILABLE", "Não foi possível carregar os cargos e órgãos disponíveis.", 503)
+        return error(
+            "DATABASE_UNAVAILABLE",
+            "Não foi possível carregar os cargos e órgãos disponíveis.",
+            503,
+        )
 
     payload = {
         "cargos": [row["cargo"] for row in cargos],
@@ -114,10 +144,6 @@ def search_options():
     OPCOES_CACHE["data"] = payload
     OPCOES_CACHE["expires_at"] = now + OPCOES_TTL_SECONDS
     return jsonify(payload)
-
-
-def error(code, message, status):
-    return jsonify(error={"code": code, "message": message}), status
 
 
 @app.get("/api/servidores")
@@ -199,7 +225,8 @@ def search():
                 return error("INVALID_PAGE", "Página inexistente.", 400)
             order = "similarity(nome_norm, %(similar)s) DESC, nome_norm" if similar is not None else "nome_norm"
             rows = conn.execute(
-                f"SELECT id,nome,cargo,orgao,uf,situacao,source_file FROM servidores{where} ORDER BY {order} LIMIT %(limit)s OFFSET %(offset)s", params
+                f"SELECT id,nome,cargo,orgao,uf,source_file FROM servidores{where} ORDER BY {order} LIMIT %(limit)s OFFSET %(offset)s",
+                params,
             ).fetchall()
     except psycopg.errors.QueryCanceled:
         return error("QUERY_TIMEOUT", "A consulta excedeu o tempo limite.", 503)
@@ -207,8 +234,14 @@ def search():
         app.logger.exception("Falha na consulta de servidores")
         return error("DATABASE_UNAVAILABLE", "Não foi possível consultar o banco de dados.", 503)
     for row in rows:
-        row["fonte"] = source_details(row.pop("source_file", None), row.get("situacao"))
-    return jsonify(data=rows, pagination={"page": page, "per_page": page_size, "total": total, "pages": pages}, query_time_ms=round((time.perf_counter() - started) * 1000, 2))
+        situacao = infer_situacao(row.get("uf"), row.get("source_file"))
+        row["situacao"] = situacao
+        row["fonte"] = source_details(row.pop("source_file", None), situacao, row.get("uf"))
+    return jsonify(
+        data=rows,
+        pagination={"page": page, "per_page": page_size, "total": total, "pages": pages},
+        query_time_ms=round((time.perf_counter() - started) * 1000, 2),
+    )
 
 
 @app.errorhandler(429)
@@ -225,3 +258,4 @@ def not_found(_):
 def unexpected_error(exc):
     app.logger.exception("Falha inesperada")
     return error("INTERNAL_ERROR", "Não foi possível concluir a solicitação.", 500)
+```[cite: 14]
