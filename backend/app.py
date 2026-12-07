@@ -258,4 +258,3 @@ def not_found(_):
 def unexpected_error(exc):
     app.logger.exception("Falha inesperada")
     return error("INTERNAL_ERROR", "Não foi possível concluir a solicitação.", 500)
-```[cite: 14]
