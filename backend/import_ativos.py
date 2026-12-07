@@ -5,9 +5,12 @@ import hashlib
 import os
 import time
 from collections import defaultdict
-
 import psycopg
-from etl import DATABASE_URL, detect_encoding, key, norm
+
+DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
+if not DATABASE_URL:
+    raise SystemExit("Defina a variável de ambiente DATABASE_URL antes de rodar o import_ativos.py.")
+from etl import detect_encoding, key, norm
 
 VALID_UF = set('AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RO RR RS SC SP SE TO'.split())
 REQUIRED = ('NOME', 'DESCRICAODOCARGOEMPREGO', 'UFDAUPAGDEVINCULACAO', 'DENOMINACAODOORGAODEATUACAO')

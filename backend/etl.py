@@ -10,7 +10,7 @@ import unicodedata
 import psycopg
 
 def get_database_url():
-    url = os.environ.get("DATABASE_URL", "").strip()
+    url = os.environ.get("DATABASE_URL", "postgresql://neondb_owner:npg_vtX7H5fwsiGn@ep-holy-rice-b60ckowb-pooler.c-2.sa-east-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require").strip()
     if not url:
         raise SystemExit("Defina a variável de ambiente DATABASE_URL antes de rodar o etl.py.")
     return url

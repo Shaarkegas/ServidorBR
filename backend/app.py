@@ -83,11 +83,20 @@ def sources():
         return error("DATABASE_UNAVAILABLE", "Não foi possível consultar as fontes.", 503)
 
 
+OPCOES_CACHE = {"data": None, "expires_at": 0.0}
+OPCOES_TTL_SECONDS = 600
+
+
 @app.get("/api/opcoes")
 def search_options():
     """Return only real, non-empty cargo and agency values present in the database."""
+    now = time.monotonic()
+    if OPCOES_CACHE["data"] is not None and now < OPCOES_CACHE["expires_at"]:
+        return jsonify(OPCOES_CACHE["data"])
+
     try:
         with db() as conn:
+            conn.execute("SET LOCAL statement_timeout = '25s'")
             cargos = conn.execute(
                 "SELECT DISTINCT cargo FROM servidores WHERE cargo IS NOT NULL AND btrim(cargo) <> '' ORDER BY cargo"
             ).fetchall()
@@ -97,7 +106,14 @@ def search_options():
     except psycopg.Error:
         app.logger.exception("Falha ao carregar opções de busca")
         return error("DATABASE_UNAVAILABLE", "Não foi possível carregar os cargos e órgãos disponíveis.", 503)
-    return jsonify(cargos=[row["cargo"] for row in cargos], orgaos=[row["orgao"] for row in orgaos])
+
+    payload = {
+        "cargos": [row["cargo"] for row in cargos],
+        "orgaos": [row["orgao"] for row in orgaos],
+    }
+    OPCOES_CACHE["data"] = payload
+    OPCOES_CACHE["expires_at"] = now + OPCOES_TTL_SECONDS
+    return jsonify(payload)
 
 
 def error(code, message, status):
