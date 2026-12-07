@@ -4,7 +4,7 @@ import unicodedata
 import time
 
 import psycopg
-from flask import Flask, jsonify, request
+from flask import Flask, jsonify, request, send_from_directory
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
 from psycopg.rows import dict_row
@@ -22,7 +22,22 @@ def normalize(value):
 
 
 def db():
-    return psycopg.connect(DATABASE_URL, row_factory=dict_row, connect_timeout=3, options="-c statement_timeout=8000")
+    conn = psycopg.connect(DATABASE_URL, row_factory=dict_row, connect_timeout=5)
+    try:
+        conn.execute("SET LOCAL statement_timeout = '8s'")
+    except Exception:
+        conn.close()
+        raise
+    return conn
+
+
+@app.get("/")
+@app.get("/assets/<path:filename>")
+def frontend(filename=None):
+    directory = os.environ.get("FRONTEND_DIR")
+    if not directory:
+        return error("NOT_FOUND", "Interface não configurada neste serviço.", 404)
+    return send_from_directory(directory, f"assets/{filename}" if filename else "index.html")
 
 
 @app.get("/api/health")
