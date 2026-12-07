@@ -27,6 +27,14 @@ class ApiTest(unittest.TestCase):
     def test_normalize_removes_accents_and_compacts_spaces(self):
         self.assertEqual(normalize("  João   da Silva "), "JOAO DA SILVA")
 
+    @patch("app.psycopg.connect")
+    def test_db_sets_timeout_in_transaction_not_connection_options(self, connect):
+        from app import db
+        connection = connect.return_value
+        self.assertIs(db(), connection)
+        self.assertNotIn("options", connect.call_args.kwargs)
+        connection.execute.assert_called_once_with("SET LOCAL statement_timeout = '8s'")
+
     def test_reduced_active_source_has_correct_period(self):
         details = source_details("CARREIRA_082025_reduzido.csv", "ativo")
         self.assertEqual((details["conjunto"], details["competencia"]), ("Carreiras/Cargos", "08/2025"))
