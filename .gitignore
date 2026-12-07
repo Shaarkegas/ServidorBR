@@ -18,3 +18,7 @@ output/
 !db/data/APOSENTADOS_082025_FULL.csv.gz.part*
 !db/data/README.md
 !db/data/extract_csv.py
+
+# Base de ativos reduzida para reproducao, sem CPF ou remuneracao
+!db/data/CARREIRA_082025_reduzido.csv.gz
+!db/data/extract_ativos.py

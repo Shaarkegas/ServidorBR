@@ -6,7 +6,9 @@ Quadro operacional das tasks da equipe. Os requisitos, critérios de aceite e es
 
 - `@dreyvinixz`: desenvolvimento individual, incluindo dados, backend, frontend, DevOps e QA.
 
-## Estado integrado em `main` - 20/10/2026
+## Registro histórico em `main` - 20/10/2026
+
+Os itens abaixo registram o estado daquela data. A integração posterior das fontes de ativos e aposentados, filtro de UF e evidências atuais está descrita no [README](README.md).
 
 - A `main` contém o reparo FULL e os filtros pesquisáveis integrados pelo PR [#46](https://github.com/dreyvinixz/ServidorBR/pull/46), vinculado à Issue [#44](https://github.com/dreyvinixz/ServidorBR/issues/44), além do aplicativo desktop do PR [#47](https://github.com/dreyvinixz/ServidorBR/pull/47).
 - O banco local contém 414.801 registros. O reparo FULL foi validado com backup reversível de 413.990 linhas; veja [`docs/reparo-campos-full-202508.md`](docs/reparo-campos-full-202508.md).
@@ -30,10 +32,10 @@ Quadro operacional das tasks da equipe. Os requisitos, critérios de aceite e es
 - [x] **SB-01** - Repositório, quadro ágil, Issues e modelos de PR - estrutura registrada no histórico de Issues/PRs e neste quadro.
 - [x] **SB-02** - Analisar dicionários dos datasets e mapear campos - mapeamento e limitações em [`docs/dados-e-etl.md`](docs/dados-e-etl.md).
 - [x] **SB-03** - Modelar schema e scripts de inicialização PostgreSQL - schema em `db/init.sql`.
-- [ ] **SB-04** - Criar `pg_trgm` e índices B-Tree/GIN - índices para campos pesquisáveis existem; UF permanece indisponível porque a fonte usada não fornece esse campo.
+- [ ] **SB-04** - Criar `pg_trgm` e índices B-Tree/GIN - índices para campos pesquisáveis e UF existem; validar desempenho na base integrada.
 - [x] **SB-05** - Construir ETL, validação e normalização dos CSVs - `dreyvinixz` (solo) - PRs [#21](https://github.com/dreyvinixz/ServidorBR/pull/21) e [#24](https://github.com/dreyvinixz/ServidorBR/pull/24); evidência em [`docs/dados-e-etl.md`](docs/dados-e-etl.md)
 - [ ] **SB-06** - Criar Flask, SQLAlchemy, configuração e health check - Flask, configuração e health check estão implementados; a conexão usa psycopg, não SQLAlchemy.
-- [ ] **SB-07** - Implementar busca e filtros combinados - nome, cargo, órgão e similaridade estão implementados; filtro de UF depende de uma fonte que contenha UF.
+- [ ] **SB-07** - Implementar busca e filtros combinados - nome, cargo, órgão, UF dos ativos e similaridade estão implementados; validar cobertura integrada.
 - [x] **SB-08** - Validar parâmetros, paginação e erros JSON - validações e erros JSON cobertos pelos testes do backend.
 - [x] **SB-09** - Configurar Gunicorn, timeout e rate limiting - configuração e limites em `backend/Dockerfile` e `backend/app.py`.
 - [x] **SB-10** - Dockerfiles, Compose, healthchecks e `.env.example` - stack de três serviços e healthchecks configurados.
@@ -45,7 +47,7 @@ Quadro operacional das tasks da equipe. Os requisitos, critérios de aceite e es
 
 - [x] **SB-12** - Busca por similaridade via `pg_trgm` - endpoint e análise documentados em [`docs/analise-busca-similaridade.md`](docs/analise-busca-similaridade.md).
 - [ ] **SB-13** - Estrutura React, layout e responsividade - interface React/Tailwind implementada; inspeção visual manual ainda pendente.
-- [ ] **SB-14** - Formulário de filtros e consumo da API - nome, cargo, órgão e similaridade consomem a API; UF indisponível na fonte atual.
+- [ ] **SB-14** - Formulário de filtros e consumo da API - nome, cargo, órgão, UF e similaridade consomem a API; UF da fonte de ativos é a unidade pagadora.
 - [ ] **SB-15** - Lista, detalhes, paginação e estados de interface - lista, paginação e estados estão implementados; painel de detalhe individual e inspeção visual continuam pendentes.
 - [x] **SB-16** - Proxy Nginx e integração frontend-backend - proxy configurado em `frontend/nginx.conf`.
 - [x] **SB-17** - Cenários de carga e coleta de métricas reais - medições concorrentes e limitações registradas em [`docs/testes-e-carga.md`](docs/testes-e-carga.md).

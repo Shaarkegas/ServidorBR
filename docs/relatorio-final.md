@@ -3,7 +3,11 @@
 **Atualizado em:** 20/10/2026  
 **Estado:** reparo FULL, filtros pesquisáveis e aplicativo desktop integrados à `main` pelos PRs #46 e #47.
 
-## 1. Escopo disponível
+## Atualização posterior: integração de ativos
+
+A seção abaixo preserva o relatório histórico de 20/10/2026. Posteriormente, a fonte Carreiras/Cargos e o filtro por UF da unidade pagadora foram implementados. No ambiente integrado de validação foram carregados 1.085.911 ativos e 413.990 aposentados de 08/2025; duas linhas de ativos sem nome foram rejeitadas. A API identificou Gerson Alberto Leiria Nunes na fonte de ativos, e o usuário também identificou resultados presentes nas duas fontes. Os dados não provam identidade ou situação atual. A carga inicial permanece manual; os resultados históricos de desempenho abaixo não foram refeitos sobre a base integrada. A atividade posterior de deploy do quarto bimestre é individual e deve ser avaliada separadamente dos requisitos de equipe do trabalho anterior.
+
+## 1. Escopo disponível em 20/10/2026
 
 O MVP reúne frontend estático, API Flask/Gunicorn, PostgreSQL com índices `pg_trgm`, ETL de CSV e Compose. Uma instalação nova começa com banco vazio e recebe dados por importação local. O volume local de desenvolvimento contém 414.801 registros de aposentados da competência 08/2025; os CSVs originais não foram incluídos no repositório.
 
@@ -41,11 +45,11 @@ O enunciado define entrega limite em 13/10/2026. Esta implementação começou e
 - A proteção de `main` exige o check `backend` e branch atualizada; administradores também estão sujeitos às regras; force push e exclusão estão bloqueados.
 - A exigência de aprovação foi configurada como zero para permitir o fluxo solo. Aprovação independente pode ser adicionada quando houver outro colaborador; não foi simulada.
 
-## 6. Limitações conhecidas
+## 6. Limitações conhecidas em 20/10/2026
 
 1. A base consultada cobre aposentados civis. Para uma competência com arquivo `_FULL`, a regra do ServidorBR escolhe `_FULL` como fonte canônica e não soma o arquivo mensal; o volume local mantido para reprodução ainda contém ambos e, por isso, é uma fixture exploratória mista.
-2. O dicionário oficial de aposentados não documenta UF; o endpoint continua retornando `422 UF_UNAVAILABLE` para UF válida e não infere estado pelo órgão.
-3. O dicionário oficial de Carreiras/Cargos declara dados de servidores ativos e `UF da UPAG de vinculação`. Essa UF é da unidade pagadora, não residência. A fonte ainda não foi integrada; registros ativos continuam fora da API.
+2. O dicionário oficial de aposentados não documenta UF; o endpoint retornava `422 UF_UNAVAILABLE` para UF válida e não infere estado pelo órgão.
+3. O dicionário oficial de Carreiras/Cargos declara dados de servidores ativos e `UF da UPAG de vinculação`. Essa UF é da unidade pagadora, não residência. Naquela data a fonte ainda não havia sido integrada; isso foi corrigido posteriormente, conforme atualização acima.
 4. Carreiras/Cargos não foi relacionado automaticamente a registros individuais de aposentados. A integração exige separar a situação funcional e descartar CPF.
 5. O ETL é append-only; mudanças ou remoções entre competências não são reconciliadas automaticamente.
 6. O benchmark concorrente é uma rodada local curta, limitada a uma consulta e a quatro níveis. Rate limit em memória não sincroniza instâncias, e os limites atuais de timeout não são um SLO validado.
@@ -53,4 +57,4 @@ O enunciado define entrega limite em 13/10/2026. Esta implementação começou e
 
 ## 7. Conclusão
 
-O código, os testes e a documentação permitem reproduzir a execução local com uma amostra oficial; a entrega do ponto adicional desktop foi integrada. A inspeção visual no navegador permanece pendente porque não havia navegador disponível no ambiente. Não declarar a entrega acadêmica como concluída: o trabalho foi individual, embora o enunciado peça de três a quatro integrantes, e começou após o prazo indicado.
+O código, os testes e a documentação permitem reproduzir a execução local com uma amostra oficial; a entrega do ponto adicional desktop foi integrada. A inspeção visual no navegador permanece pendente porque não havia navegador disponível no ambiente. Para o trabalho anterior, não declarar a entrega acadêmica como concluída: o trabalho foi individual, embora o enunciado peça de três a quatro integrantes, e começou após o prazo indicado.

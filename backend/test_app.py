@@ -1,7 +1,7 @@
 import unittest
 from unittest.mock import MagicMock, patch
 
-from app import app, normalize
+from app import app, normalize, source_details
 
 
 class ApiTest(unittest.TestCase):
@@ -11,6 +11,10 @@ class ApiTest(unittest.TestCase):
 
     def test_normalize_removes_accents_and_compacts_spaces(self):
         self.assertEqual(normalize("  João   da Silva "), "JOAO DA SILVA")
+
+    def test_reduced_active_source_has_correct_period(self):
+        details = source_details("CARREIRA_082025_reduzido.csv", "ativo")
+        self.assertEqual((details["conjunto"], details["competencia"]), ("Carreiras/Cargos", "08/2025"))
 
     def test_unknown_parameter_is_rejected(self):
         response = self.client.get("/api/servidores?cpf=123")

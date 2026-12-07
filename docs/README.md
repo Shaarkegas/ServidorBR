@@ -1,11 +1,11 @@
 # Documentação ServidorBR
 
-Documentação baseada no código e nas evidências disponíveis até 20/10/2026.
+Documentação operacional atualizada para as bases de ativos e aposentados. Relatórios e benchmarks históricos identificam as datas e dados das respectivas medições; não presumem desempenho da base integrada.
 
 | Arquivo | Conteúdo/estado |
 |---|---|
 | [`arquitetura.md`](arquitetura.md) | Serviços Docker, portas, rede e limites |
-| [`dados-e-etl.md`](dados-e-etl.md) | Dicionário, mapeamento, importação, privacidade e lacuna de UF |
+| [`dados-e-etl.md`](dados-e-etl.md) | Dicionário, mapeamento, importação e semântica da UF |
 | [`reparo-campos-full-202508.md`](reparo-campos-full-202508.md) | Backfill FULL 08/2025, verificações, backup e reversão |
 | [Aplicativo desktop](../desktop/README.md) | Execução e empacotamento Windows com Electron |
 | [`aplicativo-desktop.md`](aplicativo-desktop.md) | Arquitetura, uso, segurança e limites do app desktop |
@@ -14,7 +14,7 @@ Documentação baseada no código e nas evidências disponíveis até 20/10/2026
 | [`testes-e-carga.md`](testes-e-carga.md) | Comandos executados e lacuna de benchmark |
 | [`analise-busca-similaridade.md`](analise-busca-similaridade.md) | EXPLAIN ANALYZE do filtro trigram, COUNT e ordenação |
 | [`relatorio-final.md`](relatorio-final.md) | Estado, autoria, prazos, evidências e pendências de aceitação |
-| [Relatório final em PDF](../output/pdf/relatorio-final-servidorbr.pdf) | PDF revisado visualmente; recriado com `python scripts/export_final_report_pdf.py` (requer ReportLab) |
+| [Relatório final em PDF](../output/pdf/relatorio-final-servidorbr.pdf) | PDF histórico de 20/10/2026, não atualizado com a integração posterior; pode ser recriado com `python scripts/export_final_report_pdf.py` (requer ReportLab) |
 | [`burndown.csv`](burndown.csv) | Histórico real disponível, atualizado somente até 26/09/2026 |
 | [`sprint-01-board.md`](sprint-01-board.md) | Snapshot do quadro de Sprint 1 |
 

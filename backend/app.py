@@ -36,7 +36,7 @@ def health():
 
 
 def source_details(filename, situacao):
-    match = re.fullmatch(r"(?:CARREIRA_(\d{2})(\d{4})\.txt|APOSENTADOS_(\d{2})(\d{4})_FULL\.csv)", filename or "", re.IGNORECASE)
+    match = re.fullmatch(r"(?:CARREIRA_(\d{2})(\d{4})(?:\.txt|_reduzido\.csv)|APOSENTADOS_(\d{2})(\d{4})_FULL\.csv)", filename or "", re.IGNORECASE)
     month, year = (match.group(1) or match.group(3), match.group(2) or match.group(4)) if match else (None, None)
     return {
         "arquivo": filename,

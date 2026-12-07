@@ -14,7 +14,7 @@
 
 ## UF ausente
 
-UF válida retorna `422 UF_UNAVAILABLE`. A fonte consultada não traz UF e nenhuma localização é inferida por nome do órgão.
+UF válida filtra o campo disponível para os ativos, que representa a unidade pagadora. A fonte de aposentados não fornece UF; esses registros não entram em uma busca por UF e nenhuma localização é inferida pelo nome do órgão.
 
 ## Para ambiente compartilhado
 
