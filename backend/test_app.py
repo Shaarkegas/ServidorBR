@@ -1,7 +1,9 @@
 import unittest
+import tempfile
+from pathlib import Path
 from unittest.mock import MagicMock, patch
 
-from app import app, normalize
+from app import app, normalize, source_details
 
 
 class ApiTest(unittest.TestCase):
@@ -9,18 +11,48 @@ class ApiTest(unittest.TestCase):
         app.config["TESTING"] = True
         self.client = app.test_client()
 
+    def test_frontend_is_served_when_configured(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "index.html").write_text("ServidorBR", encoding="utf-8")
+            (root / "assets").mkdir()
+            (root / "assets" / "app.js").write_text("ok", encoding="utf-8")
+            with patch.dict("os.environ", {"FRONTEND_DIR": directory}):
+                with self.client.get("/") as response:
+                    self.assertEqual(response.data, b"ServidorBR")
+                with self.client.get("/assets/app.js") as response:
+                    self.assertEqual(response.data, b"ok")
+                self.assertEqual(self.client.get("/assets/missing.js").status_code, 404)
+
     def test_normalize_removes_accents_and_compacts_spaces(self):
         self.assertEqual(normalize("  João   da Silva "), "JOAO DA SILVA")
+
+    @patch("app.psycopg.connect")
+    def test_db_sets_timeout_in_transaction_not_connection_options(self, connect):
+        from app import db
+        connection = connect.return_value
+        self.assertIs(db(), connection)
+        self.assertNotIn("options", connect.call_args.kwargs)
+        connection.execute.assert_called_once_with("SET LOCAL statement_timeout = '8s'")
+
+    def test_reduced_active_source_has_correct_period(self):
+        details = source_details("CARREIRA_082025_reduzido.csv", "ativo")
+        self.assertEqual((details["conjunto"], details["competencia"]), ("Carreiras/Cargos", "08/2025"))
 
     def test_unknown_parameter_is_rejected(self):
         response = self.client.get("/api/servidores?cpf=123")
         self.assertEqual(response.status_code, 400)
         self.assertEqual(response.json["error"]["code"], "UNKNOWN_PARAMETER")
 
-    def test_valid_uf_exposes_source_limitation(self):
-        response = self.client.get("/api/servidores?uf=SP")
-        self.assertEqual(response.status_code, 422)
-        self.assertEqual(response.json["error"]["code"], "UF_UNAVAILABLE")
+    @patch("app.db")
+    def test_valid_uf_is_used_as_a_bound_filter(self, connect):
+        conn = connect.return_value.__enter__.return_value
+        conn.execute.side_effect = [MagicMock(fetchone=MagicMock(return_value={"n": 0})), MagicMock(fetchall=MagicMock(return_value=[]))]
+        response = self.client.get("/api/servidores?uf=rs")
+        self.assertEqual(response.status_code, 200)
+        query, params = conn.execute.call_args_list[0].args
+        self.assertIn("uf = %(uf)s", query)
+        self.assertEqual(params["uf"], "RS")
 
     def test_invalid_uf_is_rejected(self):
         response = self.client.get("/api/servidores?uf=XX")
@@ -64,7 +96,7 @@ class ApiTest(unittest.TestCase):
 
         self.assertEqual(response.status_code, 200)
         query, params = conn.execute.call_args_list[0].args
-        self.assertIn("nome_norm %% %(similar)s", query)
+        self.assertIn("(nome_norm %% %(similar)s OR nome_norm LIKE %(pattern)s)", query)
         self.assertEqual(params["similar"], "MARIA")
 
     @patch("app.db")
