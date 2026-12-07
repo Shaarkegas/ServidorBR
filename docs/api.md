@@ -14,6 +14,10 @@ Sucesso HTTP 200: `{"status":"ok","database":"ok"}`. Falha de banco: HTTP 503, `
 
 Resposta: `{"cargos":["ANALISTA"],"orgaos":["MINISTERIO"]}`. Falha de banco: HTTP 503, `DATABASE_UNAVAILABLE`.
 
+## Fontes carregadas
+
+`GET /fontes` retorna os arquivos e conjuntos carregados e a competência identificada pelo nome do arquivo. Quando o padrão do nome não é reconhecido, a competência é `null`.
+
 ## Pesquisa
 
 `GET /servidores` combina filtros informados com `AND`.
@@ -40,7 +44,7 @@ GET /api/servidores?similar=JOAO%25SILVA&limit=100
 Resposta:
 
 ```json
-{"data":[{"id":1,"nome":"JOAO DA SILVA","cargo":"PROFESSOR","orgao":"UNIVERSIDADE FEDERAL","uf":null}],"pagination":{"page":1,"per_page":25,"total":1,"pages":1},"query_time_ms":4.2}
+{"data":[{"id":1,"nome":"JOAO DA SILVA","cargo":"PROFESSOR","orgao":"UNIVERSIDADE FEDERAL","uf":null,"situacao":"aposentado","fonte":{"arquivo":"APOSENTADOS_082025_FULL.csv","conjunto":"Aposentados","competencia":"08/2025"}}],"pagination":{"page":1,"per_page":25,"total":1,"pages":1},"query_time_ms":4.2}
 ```
 
 Na busca similar, `total` e páginas são limitados ao `limit`; `per_page` define o tamanho da página dentro desse teto.
@@ -51,7 +55,6 @@ Na busca similar, `total` e páginas são limitados ao `limit`; `per_page` defin
 |---:|---|
 | 400 | `UNKNOWN_PARAMETER`, `INVALID_QUERY`, `INVALID_PAGINATION`, `INVALID_PAGE`, `INVALID_UF` |
 | 404 | `NOT_FOUND` |
-| 422 | `UF_UNAVAILABLE` |
 | 429 | `RATE_LIMITED` |
 | 503 | `DATABASE_UNAVAILABLE`, `QUERY_TIMEOUT` |
 | 500 | `INTERNAL_ERROR`, sem detalhes internos |

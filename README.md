@@ -1,8 +1,8 @@
 # ServidorBR
 
-Aplicação full stack para consulta de dados públicos de servidores aposentados do Poder Executivo Federal, com PostgreSQL, API Flask/Gunicorn e interface React com Vite e Tailwind CSS 4, servida por Nginx.
+Aplicação full stack para consulta de dados públicos de servidores ativos e aposentados do Poder Executivo Federal, com PostgreSQL, API Flask/Gunicorn e interface React com Vite e Tailwind CSS 4, servida por Nginx.
 
-MVP integrado à `main` em 20/10/2026. Uma instalação nova começa vazia e precisa importar o CSV oficial incluído em partes no repositório; o volume local de desenvolvimento contém 414.801 registros de aposentados da competência 08/2025. A fonte de aposentados não informa UF; nos ativos, a UF se refere à unidade pagadora. O enunciado requer três ou quatro integrantes reais e entrega até 13/10/2026; esse desenvolvimento solo e posterior ao prazo não atende esses critérios acadêmicos.
+Uma instalação nova começa com o banco vazio e requer a importação das duas bases de 08/2025 incluídas no projeto. A fonte de aposentados não informa UF; nos ativos, a UF se refere à unidade pagadora. A atividade anterior exigia equipe de três ou quatro integrantes; a atividade posterior de deploy é individual.
 
 
 ## Objetivos
@@ -100,6 +100,86 @@ servidorbr/
 
 ## Como executar
 
+### Passo a passo para avaliação no Linux
+
+Os comandos abaixo usam um terminal Linux (por exemplo, Bash). A primeira execução precisa de internet e espaço para as imagens Docker, os arquivos das bases e o banco de dados. Os arquivos originais contêm dados pessoais: mantenha-os fora do Git. O importador salva apenas os campos necessários à consulta.
+
+1. **Confira os pré-requisitos:** Git, Docker Engine com o plugin Docker Compose e Python 3.11 ou superior. Inicie o serviço Docker conforme sua distribuição e confirme que seu usuário tem permissão para utilizá-lo:
+
+   ```bash
+   git --version
+   docker compose version
+   docker info
+   python3 --version
+   ```
+
+   Se o Docker exigir privilégios administrativos, configure o acesso conforme a instalação da distribuição ou execute os comandos Docker com `sudo`.
+
+2. **Clone o repositório e entre na pasta:**
+
+   ```bash
+   git clone https://github.com/dreyvinixz/ServidorBR.git
+   cd ServidorBR
+   ```
+
+   Se já tiver o repositório, entre na pasta que contém `docker-compose.yml`.
+
+3. **Crie a configuração local e inicie o banco e a API:**
+
+   ```bash
+   cp -n .env.example .env
+   docker compose up -d --build db backend
+   docker compose ps
+   ```
+
+   O arquivo `.env` contém credenciais de desenvolvimento local; `cp -n` preserva uma configuração existente. Aguarde `db` e `backend` ficarem saudáveis. A API responde em [http://localhost:8000/api/health](http://localhost:8000/api/health).
+
+4. **Extraia e carregue os aposentados:**
+
+   ```bash
+   python3 db/data/extract_csv.py
+   docker compose cp db/data/APOSENTADOS_082025_FULL.csv backend:/tmp/APOSENTADOS_082025_FULL.csv
+   docker compose exec backend python etl.py /tmp/APOSENTADOS_082025_FULL.csv
+   ```
+
+   O extrator reúne as partes incluídas no repositório e verifica o SHA-256. Aguarde o resumo do ETL. Em um banco novo, a fonte FULL contém 413.990 registros; não some a extração mensal da mesma competência.
+
+5. **Extraia e carregue os ativos incluídos no projeto:**
+
+   ```bash
+   python3 db/data/extract_ativos.py
+   docker compose cp db/data/CARREIRA_082025_reduzido.csv backend:/tmp/CARREIRA_082025_reduzido.csv
+   docker compose exec backend python import_ativos.py /tmp/CARREIRA_082025_reduzido.csv
+   ```
+
+   A base compactada acompanha o repositório e reúne somente nome, cargo, órgão e UF da publicação oficial de 08/2025. O extrator verifica a integridade da cópia reduzida. Na carga validada foram lidas 1.085.913 linhas, com 1.085.911 inseridas e duas sem nome rejeitadas. A importação pode demorar alguns minutos. Em banco que já tenha recebido o arquivo original de ativos, não importe também a versão reduzida: arquivos com nomes diferentes são tratados como fontes distintas e gerariam registros duplicados.
+
+   Em um volume antigo que contenha **somente aposentados**, aplique primeiro a migração abaixo. Ela classifica todos os registros existentes como aposentados, portanto confirme a origem dos dados antes de executá-la. Em um banco novo criado a partir da versão atual do projeto, esta etapa não é necessária.
+
+   ```bash
+   docker compose cp db/migrate_ativos.sql db:/tmp/migrate_ativos.sql
+   docker compose exec db sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -f /tmp/migrate_ativos.sql'
+   ```
+
+6. **Inicie a interface e teste:**
+
+   ```bash
+   docker compose up -d --build frontend
+   docker compose ps
+   ```
+
+   Abra [http://localhost:3000](http://localhost:3000). Pesquise, por exemplo, `GERSON ALBERTO LEIRIA NUNES`, ou combine cargo, órgão e UF `RS`. A UF dos ativos é a da unidade pagadora; a fonte de aposentados não informa UF. A interface apresenta a origem e a competência de cada registro. A saúde da API também pode ser consultada em [http://localhost:3000/api/health](http://localhost:3000/api/health).
+
+7. **Pare e reinicie quando necessário:**
+
+   ```bash
+   docker compose down
+   # Para iniciar novamente na raiz do projeto:
+   docker compose up -d
+   ```
+
+   O volume preserva os dados. Não use `docker compose down -v` se quiser mantê-los. O comando `docker compose up --build` inicia os serviços, mas a carga inicial dos arquivos continua manual.
+
 ### Passo a passo para avaliação no Windows
 
 Execute os comandos abaixo no **PowerShell**, na ordem indicada. A primeira instalação baixa imagens e dependências e pode demorar. É necessário acesso à internet e espaço para as imagens, o banco e o CSV descompactado (aproximadamente 171 MB, além dos dados importados).
@@ -158,14 +238,17 @@ Execute os comandos abaixo no **PowerShell**, na ordem indicada. A primeira inst
    docker compose ps
    ```
 
-   Para importar também os ativos, obtenha o arquivo oficial `CARREIRA_082025.txt` e coloque-o em `db/data`. Em um banco novo, execute:
+   Para importar também os ativos incluídos no repositório:
 
    ```powershell
-   docker compose cp db/data/CARREIRA_082025.txt backend:/tmp/CARREIRA_082025.txt
-   docker compose exec backend python import_ativos.py /tmp/CARREIRA_082025.txt
+   python db/data/extract_ativos.py
+   docker compose cp db/data/CARREIRA_082025_reduzido.csv backend:/tmp/CARREIRA_082025_reduzido.csv
+   docker compose exec backend python import_ativos.py /tmp/CARREIRA_082025_reduzido.csv
    ```
 
-   O arquivo de ativos não acompanha o repositório. Ele contém campos pessoais que o importador não grava; mantenha-o fora do Git. Para volumes já existentes que contenham apenas aposentados, confira a origem dos registros e aplique a migração antes da importação:
+   A base reduzida mantém apenas nome, cargo, órgão e UF. Não a importe em um banco que já recebeu o arquivo original de ativos: seriam consideradas fontes distintas e haveria duplicação.
+
+   Para volumes já existentes que contenham apenas aposentados, confira a origem dos registros e aplique a migração antes da importação:
 
    ```powershell
    docker compose cp db/migrate_ativos.sql db:/tmp/migrate_ativos.sql
@@ -188,7 +271,7 @@ Execute os comandos abaixo no **PowerShell**, na ordem indicada. A primeira inst
 
 ### Solução de problemas
 
-- **Docker não conecta:** abra o Docker Desktop, aguarde a inicialização e tente `docker info` novamente.
+- **Docker não conecta:** no Windows, abra o Docker Desktop; no Linux, confira se o serviço Docker está ativo e se seu usuário tem permissão. Execute `docker info` novamente.
 - **Porta ocupada:** altere `WEB_PORT` ou adicione `API_PORT` no `.env`, reinicie os serviços com `docker compose up -d`, e use a porta escolhida no navegador.
 - **Serviço não fica saudável ou a página não abre:** examine `docker compose ps` e `docker compose logs db backend frontend`.
 - **Busca sem resultados:** confirme que o ETL terminou sem erro; uma instalação nova começa com o banco vazio. Tente uma parte de cargo ou órgão presente na base.
