@@ -13,27 +13,37 @@ Uma instalação nova começa com o banco vazio e requer a importação das duas
 - Manter dados tratados em PostgreSQL, com índices para buscas eficientes.
 - Oferecer uma interface responsiva que consome exclusivamente a API REST.
 
-## Arquitetura planejada
+## Arquitetura
 
-```text
-Navegador
-    |
-    v
-Frontend (React + Vite + Tailwind CSS 4, build Node + Nginx) --- /api ---> Backend (Flask + Gunicorn)
-                                                    |
-                                                    v
-                                      PostgreSQL + pg_trgm (container db)
-```
+![Diagrama da arquitetura: GitHub publica o serviço com frontend e backend no Render, conectado ao PostgreSQL no Neon; localmente, Docker Compose executa três serviços separados.](docs/assets/arquitetura-servidorbr.svg)
+
+Na nuvem, o Render compila a interface e executa o frontend e a API no mesmo serviço; os dados ficam no PostgreSQL do Neon. Localmente, o Docker Compose inicia frontend, backend e banco em contêineres separados. A carga inicial das bases é manual. Veja o [guia de deploy](docs/deploy-render-neon.md) e a [arquitetura local](docs/arquitetura.md).
 
 ## Tecnologias
 
-| Camada | Tecnologias |
-| --- | --- |
-| Frontend | React, Vite, Tailwind CSS 4, Node.js, Nginx |
-| Backend | Python, Flask, Gunicorn, Psycopg |
-| Banco de dados | PostgreSQL, `pg_trgm`, índices B-Tree e GIN |
-| Infraestrutura | Docker, Docker Compose, GitHub Actions |
-| Qualidade | Pytest, Locust, Pull Requests e revisão de código |
+**Interface**
+
+![React](https://img.shields.io/badge/React-0D1117?style=for-the-badge&logo=react&logoColor=61DAFB)
+![Vite](https://img.shields.io/badge/Vite-0D1117?style=for-the-badge&logo=vite&logoColor=BD34FE)
+![Node.js](https://img.shields.io/badge/Node.js-0D1117?style=for-the-badge&logo=nodedotjs&logoColor=5FA04E)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-0D1117?style=for-the-badge&logo=tailwindcss&logoColor=06B6D4)
+![Nginx](https://img.shields.io/badge/Nginx-0D1117?style=for-the-badge&logo=nginx&logoColor=009639)
+
+**API e dados**
+
+![Python](https://img.shields.io/badge/Python-0D1117?style=for-the-badge&logo=python&logoColor=3776AB)
+![Flask](https://img.shields.io/badge/Flask-0D1117?style=for-the-badge&logo=flask&logoColor=white)
+![Gunicorn](https://img.shields.io/badge/Gunicorn-0D1117?style=for-the-badge&logo=gunicorn&logoColor=499848)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-0D1117?style=for-the-badge&logo=postgresql&logoColor=4169E1)
+
+**Infraestrutura e publicação**
+
+![Docker](https://img.shields.io/badge/Docker-0D1117?style=for-the-badge&logo=docker&logoColor=2496ED)
+![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-0D1117?style=for-the-badge&logo=githubactions&logoColor=2088FF)
+![Render](https://img.shields.io/badge/Render-0D1117?style=for-the-badge&logo=render&logoColor=white)
+![Neon](https://img.shields.io/badge/Neon-0D1117?style=for-the-badge&logo=neon&logoColor=00E599)
+
+**Conexão ao banco:** Psycopg. **Busca:** extensão `pg_trgm` e índices PostgreSQL. **Desktop:** Electron para Windows.
 
 ## Funcionalidades implementadas no MVP
 

@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="590" viewBox="0 0 1200 590" role="img" aria-labelledby="title desc">
+  <title id="title">Arquitetura do ServidorBR</title>
+  <desc id="desc">No deploy, o GitHub fornece o código ao Render, onde frontend e API compartilham um serviço; a API consulta o PostgreSQL no Neon. Localmente, o Docker Compose executa frontend, backend e banco em contêineres separados, com importação das bases de ativos e aposentados.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#0b1d1b" /><stop offset="1" stop-color="#102b28" /></linearGradient>
+    <linearGradient id="render" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#153e37" /><stop offset="1" stop-color="#102e2c" /></linearGradient>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M1 1 L7 4 L1 7" fill="none" stroke="#78b9a1" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker>
+    </defs>
+  <rect width="1200" height="590" rx="24" fill="#0b201d" />
+  <circle cx="1118" cy="35" r="145" fill="#52d999" opacity=".035" />
+  <text x="48" y="52" font-family="Arial, sans-serif" font-size="13" font-weight="700" letter-spacing="2.6" fill="#89d5b4">SERVIDORBR  /  ARQUITETURA</text>
+  <text x="48" y="93" font-family="Arial, sans-serif" font-size="30" font-weight="700" fill="#f4faf7">Da consulta à publicação</text>
+  <text x="48" y="121" font-family="Arial, sans-serif" font-size="16" fill="#abc8bd">Uma aplicação web, dois ambientes e dados públicos no centro.</text>
+
+  <rect x="48" y="154" width="1104" height="245" rx="18" fill="#0d2421" stroke="#2e5148" />
+  <text x="70" y="185" font-family="Arial, sans-serif" font-size="13" font-weight="700" letter-spacing="1.5" fill="#94baad">DEPLOY EM NUVEM</text>
+  <rect x="70" y="210" width="175" height="125" rx="13" fill="#152d2a" stroke="#31554c" stroke-width="1.2" />
+  <circle cx="94" cy="236" r="6" fill="#70d8a4" />
+  <text x="110" y="242" font-family="Arial, sans-serif" font-size="20" font-weight="700" fill="#f2faf6">GitHub</text>
+  <text x="90" y="272" font-family="Arial, sans-serif" font-size="15" fill="#c2d8cf">Código-fonte</text>
+  <text x="90" y="295" font-family="Arial, sans-serif" font-size="13" fill="#a8c7bb">Branch configurada</text>
+  <path d="M245 271 H280" fill="none" stroke="#78b9a1" stroke-width="2" marker-end="url(#arrow)" />
+  <text x="250" y="255" font-family="Arial, sans-serif" font-size="13" fill="#a8c7bb">build</text>
+
+  <rect x="282" y="201" width="508" height="144" rx="14" fill="#153a33" stroke="#4b8b75" stroke-width="1.3" />
+  <text x="302" y="229" font-family="Arial, sans-serif" font-size="20" font-weight="700" fill="#f2faf6">Render</text>
+  <rect x="711" y="211" width="60" height="22" rx="11" fill="#234e41" /><text x="722" y="226" font-family="Arial, sans-serif" font-size="12" font-weight="700" fill="#b2ead0">DOCKER</text>
+  <rect x="301" y="244" width="202" height="81" rx="10" fill="#0d2723" stroke="#315f51" />
+  <text x="317" y="269" font-weight="700" font-family="Arial, sans-serif" font-size="15" fill="#c2d8cf">Frontend</text>
+  <text x="317" y="293" font-family="Arial, sans-serif" font-size="13" fill="#a8c7bb">React · Vite · Tailwind</text>
+  <path d="M505 284 H540" fill="none" stroke="#78b9a1" stroke-width="2" marker-end="url(#arrow)" />
+  <text x="513" y="272" font-family="Arial, sans-serif" font-size="13" fill="#a8c7bb">/api</text>
+  <rect x="542" y="244" width="229" height="81" rx="10" fill="#0d2723" stroke="#315f51" />
+  <text x="558" y="269" font-weight="700" font-family="Arial, sans-serif" font-size="15" fill="#c2d8cf">Backend</text>
+  <text x="558" y="293" font-family="Arial, sans-serif" font-size="13" fill="#a8c7bb">Python · Flask · Gunicorn</text>
+
+  <path d="M790 271 H823" fill="none" stroke="#78b9a1" stroke-width="2" marker-end="url(#arrow)" />
+  <text x="797" y="255" font-family="Arial, sans-serif" font-size="13" fill="#a8c7bb">SQL</text>
+  <rect x="825" y="210" width="304" height="125" rx="13" fill="#152d2a" stroke="#31554c" stroke-width="1.2" />
+  <circle cx="849" cy="236" r="6" fill="#70d8a4" />
+  <text x="865" y="242" font-family="Arial, sans-serif" font-size="20" font-weight="700" fill="#f2faf6">Neon</text>
+  <text x="845" y="272" font-family="Arial, sans-serif" font-size="15" fill="#c2d8cf">PostgreSQL + pg_trgm</text>
+  <text x="845" y="295" font-family="Arial, sans-serif" font-size="13" fill="#a8c7bb">Ativos e aposentados · 08/2025</text>
+  <text x="70" y="375" font-family="Arial, sans-serif" font-size="13" fill="#a8c7bb">Navegador → aplicação pública no Render → banco de dados no Neon</text>
+
+  <rect x="48" y="417" width="1104" height="117" rx="18" fill="#102723" stroke="#2e5148" />
+  <text x="70" y="449" font-family="Arial, sans-serif" font-size="13" font-weight="700" letter-spacing="1.5" fill="#94baad">EXECUÇÃO LOCAL</text>
+  <text x="70" y="480" font-family="Arial, sans-serif" font-size="20" font-weight="700" fill="#f2faf6">Docker Compose</text>
+  <text x="70" y="505" font-family="Arial, sans-serif" font-size="13" fill="#a8c7bb">Três serviços separados, com dados persistidos em volume.</text>
+  <rect x="475" y="455" width="165" height="49" rx="10" fill="#152d2a" stroke="#31554c" stroke-width="1.2" /><text x="500" y="484" font-family="Arial, sans-serif" font-size="15" fill="#c2d8cf">Frontend / Nginx</text>
+  <path d="M640 480 H664" fill="none" stroke="#78b9a1" stroke-width="2" marker-end="url(#arrow)" />
+  <rect x="666" y="455" width="165" height="49" rx="10" fill="#152d2a" stroke="#31554c" stroke-width="1.2" /><text x="700" y="484" font-family="Arial, sans-serif" font-size="15" fill="#c2d8cf">Backend / API</text>
+  <path d="M831 480 H855" fill="none" stroke="#78b9a1" stroke-width="2" marker-end="url(#arrow)" />
+  <rect x="857" y="455" width="240" height="49" rx="10" fill="#152d2a" stroke="#31554c" stroke-width="1.2" /><text x="887" y="484" font-family="Arial, sans-serif" font-size="15" fill="#c2d8cf">PostgreSQL + volume</text>
+  <text x="50" y="565" font-family="Arial, sans-serif" font-size="13" fill="#a8c7bb">A importação das bases no banco local é executada separadamente.</text>
+</svg>
