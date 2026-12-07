@@ -21,10 +21,10 @@ Resposta: `{"cargos":["ANALISTA"],"orgaos":["MINISTERIO"]}`. Falha de banco: HTT
 | Parâmetro | Regra |
 |---|---|
 | `nome` | Exato após normalização; 1-120 caracteres |
-| `similar` | Trigramas + padrão parcial; 2-120 caracteres |
+| `similar` | Trigramas ou trecho do nome; 2-120 caracteres |
 | `cargo` | Contém trecho; 1-120 caracteres |
 | `orgao` | Contém trecho; 1-160 caracteres |
-| `uf` | UF inválida -> 400; UF válida -> 422 `UF_UNAVAILABLE`, pois o arquivo de aposentados não contém UF |
+| `uf` | UF inválida -> 400; UF válida filtra a unidade pagadora dos ativos; aposentados sem UF não aparecem |
 | `page` | Inteiro de 1 a 1.000.000; padrão 1; página além do total retorna 400 quando há resultados |
 | `per_page` | Inteiro entre 1 e 100; padrão 25 |
 | `limit` | Máximo global de resultados para `similar`; inteiro entre 1 e 100; padrão 100. A última página pode conter menos de `per_page` itens para não ultrapassar esse teto. |

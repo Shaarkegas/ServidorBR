@@ -5,7 +5,7 @@
 | Conjunto | Documento/repositório | Uso |
 |---|---|---|
 | Gestão de Pessoas do Executivo Federal - Aposentados | [Dicionário oficial de dados](https://repositorio.dados.gov.br/segrt/1.20180829-DadosRecursos-Aposentados.pdf) | Fonte de registros de aposentados civis; contém nome, CPF mascarado, matrícula, órgão, cargo e outros atributos. |
-| Gestão de Pessoas do Executivo Federal - Carreiras/Cargos | [Dicionário oficial de dados](https://repositorio.dados.gov.br/segrt/2.20190709-DadosRecursos-Carreiras.pdf) e [repositório oficial SEGRt](https://repositorio.dados.gov.br/segrt/) | Declara dados cadastrais de servidores ativos e inclui UF da UPAG de vinculação; ainda não há integração com a API. |
+| Gestão de Pessoas do Executivo Federal - Carreiras/Cargos | [Dicionário oficial de dados](https://repositorio.dados.gov.br/segrt/2.20190709-DadosRecursos-Carreiras.pdf) e [repositório oficial SEGRt](https://repositorio.dados.gov.br/segrt/) | Dados cadastrais de servidores ativos e UF da UPAG de vinculação; importados por `backend/import_ativos.py`. |
 
 ## Fontes oficiais importadas
 
@@ -40,7 +40,7 @@ A segunda execução da extração mensal inseriu 0 e reconheceu 811 duplicatas 
 | `CPF`, `Matrícula do Servidor` | Não armazenados | Nenhum | Descartados pelo ETL |
 | UF | `uf` nullable | Filtro previsto | O dicionário consultado não contém esse atributo; não é inferido |
 
-O dicionário de aposentados documenta nome, órgão e cargo, entre outros campos, mas não UF. O dicionário oficial de Carreiras/Cargos declara dados de ativos e lista `UF da UPAG de vinculação` (até duas posições), além de nome, CPF mascarado, carreira, cargo, órgão, mês de referência e remuneração. Essa UF representa a unidade pagadora de vinculação, não residência. Uma futura integração deve descartar CPF, documentar essa semântica e separar registros ativos dos aposentados antes de expor filtro de situação ou UF. Até então, a aplicação sinaliza a indisponibilidade e não deduz estado a partir do órgão.
+O dicionário de aposentados documenta nome, órgão e cargo, entre outros campos, mas não UF. O dicionário oficial de Carreiras/Cargos declara dados de ativos e lista `UF da UPAG de vinculação` (até duas posições), além de nome, CPF mascarado, carreira, cargo, órgão, mês de referência e remuneração. Essa UF representa a unidade pagadora de vinculação, não residência. O importador de ativos descarta CPF e remuneração, armazena a UF da unidade pagadora e identifica a situação como ativo. Os aposentados são identificados separadamente e não possuem UF nessa fonte; uma busca por UF não os inclui. Não se deduz estado a partir do órgão.
 
 ## Importação local
 
@@ -58,4 +58,4 @@ ETL aceita `;`, `,` ou tabulação; cabeçalhos normalizados equivalentes a `Nom
 - A importação é append-only; alterações e remoções em novas competências não são reconciliadas automaticamente. Não há chave oficial não sensível para reconciliar pessoas entre arquivos distintos.
 - O tempo do FULL foi medido na máquina local e não representa uma carga concorrente ou uma garantia para outros ambientes.
 - O vínculo entre carreiras/cargos e pessoas não foi estabelecido.
-- A UF não está disponível no dataset selecionado.
+- A UF não está disponível na fonte de aposentados; nos ativos representa a unidade pagadora, não necessariamente residência ou local de trabalho.

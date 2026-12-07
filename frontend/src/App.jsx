@@ -134,6 +134,8 @@ function ResultCard({ record, index }) {
           <div className="mt-3 flex flex-wrap gap-2">
             <span className="result-tag"><Icon name="briefcase" className="size-3.5" />{record.cargo || 'Cargo não informado pela fonte'}</span>
             <span className="result-tag"><Icon name="building" className="size-3.5" />{record.orgao || 'Órgão não informado pela fonte'}</span>
+            <span className="result-tag">Fonte: {record.fonte?.conjunto || 'não identificada'} · {record.fonte?.competencia || 'competência não identificada'}</span>
+            <span className="result-tag">UF da unidade pagadora: {record.uf || 'não disponível na fonte'}</span>
           </div>
         </div>
         <span className="hidden rounded-full bg-slate-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400 sm:inline-flex">Registro público</span>
@@ -150,15 +152,16 @@ function EmptyState({ searching }) {
       </div>
       <h2 className="text-lg font-bold tracking-tight text-slate-900">{searching ? 'Consultando os registros' : 'Sua busca começa aqui'}</h2>
       <p className="mt-2 max-w-md text-sm leading-6 text-slate-500">
-        {searching ? 'Estamos procurando correspondências na base pública disponível.' : 'Preencha ao menos um campo para encontrar registros de servidores aposentados.'}
+        {searching ? 'Estamos procurando correspondências na base pública disponível.' : 'Preencha ao menos um campo para encontrar registros de servidores ativos e aposentados.'}
       </p>
     </div>
   );
 }
 
 export default function App() {
-  const [filters, setFilters] = useState({ nome: '', cargo: '', orgao: '', similar: '', per_page: '25' });
+  const [filters, setFilters] = useState({ nome: '', cargo: '', orgao: '', uf: '', similar: '', per_page: '25' });
   const [result, setResult] = useState(null);
+  const [sources, setSources] = useState(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [options, setOptions] = useState({ cargos: [], orgaos: [] });
@@ -168,6 +171,10 @@ export default function App() {
   const resultsRef = useRef(null);
 
   useEffect(() => () => activeRequest.current?.abort(), []);
+
+  useEffect(() => {
+    fetch('/api/fontes').then((response) => { if (!response.ok) throw new Error('fontes indisponíveis'); return response.json(); }).then((body) => setSources(body.fontes)).catch(() => setSources([]));
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -199,7 +206,7 @@ export default function App() {
 
   async function search(page = 1) {
     const params = new URLSearchParams();
-    for (const key of ['nome', 'cargo', 'orgao', 'similar']) {
+    for (const key of ['nome', 'cargo', 'orgao', 'uf', 'similar']) {
       const value = filters[key].trim();
       if (value) params.set(key, value);
     }
@@ -232,7 +239,7 @@ export default function App() {
 
   function clearSearch() {
     activeRequest.current?.abort();
-    setFilters({ nome: '', cargo: '', orgao: '', similar: '', per_page: '25' });
+    setFilters({ nome: '', cargo: '', orgao: '', uf: '', similar: '', per_page: '25' });
     setResult(null);
     setError('');
     setLoading(false);
@@ -267,7 +274,14 @@ export default function App() {
               <span className="size-1.5 rounded-full bg-lime-300" /> TRANSPARÊNCIA EM DADOS PÚBLICOS
             </div>
             <h1 className="max-w-2xl text-[2.7rem] font-semibold leading-[1.04] tracking-[-0.06em] sm:text-6xl lg:text-[4.25rem]">Informação pública,<br /><span className="font-serif font-normal italic text-lime-200">busca mais simples.</span></h1>
-            <p className="mt-5 max-w-xl text-sm leading-6 text-emerald-100/75 sm:text-base sm:leading-7">Consulte registros de servidores aposentados do Executivo Federal por nome, cargo ou órgão.</p>
+            <p className="mt-5 max-w-xl text-sm leading-6 text-emerald-100/75 sm:text-base sm:leading-7">Consulte registros de servidores ativos e aposentados do Executivo Federal por nome, cargo ou órgão.</p>
+          </div>
+          <div className="mt-6 max-w-3xl rounded-2xl border border-white/15 bg-white/[0.07] px-4 py-3 text-sm text-emerald-50">
+            <p className="font-semibold">Bases e competências carregadas</p>
+            {sources === null ? <p className="mt-1 text-emerald-100/75">Consultando fontes…</p> : sources.length === 0 ? <p className="mt-1 text-emerald-100/75">Nenhuma fonte disponível para exibição.</p> : (
+              <ul className="mt-1 space-y-1 text-emerald-100/80">{sources.map((source) => <li key={`${source.conjunto}-${source.arquivo}`}>Gestão de Pessoas — {source.conjunto} · {source.competencia || 'competência não identificada'}</li>)}</ul>
+            )}
+            <p className="mt-2 text-xs text-emerald-100/70">Retratos da competência informada; não representam necessariamente a situação atual.</p>
           </div>
           <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-white/10 pt-5 text-xs text-emerald-100/70">
             <span className="inline-flex items-center gap-2"><Icon name="shield" className="size-4 text-lime-200" /> Fonte pública</span>
@@ -292,6 +306,14 @@ export default function App() {
               <SearchableSelect label="Cargo ou profissão" name="cargo" icon="briefcase" options={options.cargos} value={filters.cargo} onSelect={selectOption} placeholder="Selecione um cargo" loading={optionsLoading} disabled={optionsLoading || Boolean(optionsError) || !options.cargos.length} hint="Escolha entre os cargos existentes na base; digite para filtrar a lista." />
               <SearchableSelect label="Órgão ou instituição" name="orgao" icon="building" options={options.orgaos} value={filters.orgao} onSelect={selectOption} placeholder="Selecione um órgão" loading={optionsLoading} disabled={optionsLoading || Boolean(optionsError) || !options.orgaos.length} hint="A lista mostra somente órgãos presentes nos registros." />
             </div>
+            <label className="mt-5 block max-w-xs">
+              <span className="mb-2 block text-sm font-semibold text-slate-700">UF da unidade pagadora</span>
+              <select name="uf" value={filters.uf} onChange={updateField} className="field-input">
+                <option value="">Todas as UFs</option>
+                {'AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RO RR RS SC SP SE TO'.split(' ').map((uf) => <option key={uf} value={uf}>{uf}</option>)}
+              </select>
+              <span className="mt-2 block text-xs text-slate-500">Disponível para ativos; aposentados não possuem UF nesta fonte.</span>
+            </label>
             {optionsError && <p role="status" className="mt-3 text-xs leading-5 text-amber-800">{optionsError}</p>}
             <details className="advanced-search mt-6">
               <summary className="advanced-summary">
@@ -325,7 +347,7 @@ export default function App() {
             </details>
             <div className="mt-6 flex flex-col-reverse gap-3 border-t border-slate-100 pt-5 sm:flex-row sm:items-center">
               <button type="button" onClick={clearSearch} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-5 text-sm font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-emerald-700">Limpar filtros <Icon name="close" className="size-4" /></button>
-              <span className="flex-1 text-center text-xs leading-5 text-slate-500 sm:text-left">Os filtros informados são combinados. A fonte não disponibiliza UF.</span>
+              <span className="flex-1 text-center text-xs leading-5 text-slate-500 sm:text-left">Os filtros são combinados. A situação indica a fonte do registro; nomes iguais não confirmam identidade.</span>
               <button type="submit" disabled={loading} className="primary-button inline-flex min-h-12 items-center justify-center gap-2.5 rounded-xl px-6 text-sm font-bold text-white transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:cursor-wait disabled:opacity-70">
                 {loading ? <span className="size-4 animate-spin rounded-full border-2 border-white/35 border-t-white" /> : <Icon name="search" className="size-4" />}
                 {loading ? 'Buscando…' : 'Buscar registros'} {!loading && <Icon name="arrow" className="size-4" />}
@@ -367,7 +389,7 @@ export default function App() {
         </section>
 
         <footer className="mt-14 flex flex-col gap-3 border-t border-slate-200 pt-6 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between">
-          <p>Dados públicos · Gestão de Pessoas — Aposentados do Executivo Federal</p>
+          <p>Dados públicos · Gestão de Pessoas — Ativos e aposentados do Executivo Federal</p>
           <a className="inline-flex items-center gap-1 font-semibold text-emerald-800 transition hover:text-emerald-950" href={SOURCE_URL} target="_blank" rel="noreferrer">Conheça a fonte dos dados <span aria-hidden="true">↗</span></a>
         </footer>
       </main>

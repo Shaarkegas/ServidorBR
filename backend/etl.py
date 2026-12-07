@@ -22,7 +22,7 @@ CARGO_HEADER_KEYS = {
     "DESCRICAOCARGO",
     "FUNCAO",
 }
-ORGAO_HEADER_KEYS = {
+ORGAO_HEADER_KEYS = (
     "NOMEDOORGAO",
     "NOMEORGAO",
     "ORGAO",
@@ -32,7 +32,7 @@ ORGAO_HEADER_KEYS = {
     "ORGAODEVINCULACAO",
     "UNIDADE",
     "UNIDADEORGANIZACIONAL",
-}
+)
 OTHER_HEADER_KEYS = {
     "CPF",
     "MATRICULA",
@@ -75,7 +75,7 @@ def iter_search_fields(source, dialect):
 
     columns = {key(name): index for index, name in enumerate(first)}
     has_name_header = bool(NAME_HEADER_KEYS & columns.keys())
-    has_other_header = bool((CARGO_HEADER_KEYS | ORGAO_HEADER_KEYS | OTHER_HEADER_KEYS) & columns.keys())
+    has_other_header = bool((CARGO_HEADER_KEYS | set(ORGAO_HEADER_KEYS) | OTHER_HEADER_KEYS) & columns.keys())
     has_header = has_name_header and (len(first) < OFFICIAL_COLUMNS or has_other_header)
 
     if has_header:
