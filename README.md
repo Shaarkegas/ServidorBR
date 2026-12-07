@@ -110,7 +110,7 @@ servidorbr/
 
 ## Publicação no Render e Neon
 
-A aplicação está disponível em [servidorbr-t77y.onrender.com](https://servidorbr-t77y.onrender.com). Para reproduzir a criação do banco e do serviço, consulte o [guia de deploy Render e Neon](docs/deploy-render-neon.md).
+A aplicação está disponível em [https://servidorbr-front.onrender.com](https://servidorbr-front.onrender.com). Para reproduzir a criação do banco e do serviço, consulte o [guia de deploy Render e Neon](docs/deploy-render-neon.md).
 
 ## Como executar
 
@@ -212,7 +212,7 @@ Execute os comandos abaixo no **PowerShell**, na ordem indicada. A primeira inst
 2. **Baixe o projeto e entre na pasta:**
 
    ```powershell
-   git clone https://github.com/dreyvinixz/servidorbr.git
+   git clone https://github.com/Shaarkegas/ServidorBR
    cd servidorbr
    ```
 
